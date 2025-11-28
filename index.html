@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍲 김치찌개 게임</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #f0f0f0 100%);
+            border: 5px solid #333;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+        }
+
+        #scoreBoard {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+
+        #levelBoard {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+
+        #livesBoard {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #e74c3c;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+
+        #pot {
+            position: absolute;
+            bottom: 20px;
+            width: 120px;
+            height: 50px;
+            background: linear-gradient(to bottom, #444 0%, #222 100%);
+            border-radius: 10px 10px 40px 40px;
+            border: 3px solid #111;
+            transition: left 0.05s;
+        }
+
+        /* 냄비 손잡이 */
+        #pot::before,
+        #pot::after {
+            content: '';
+            position: absolute;
+            top: 20px;
+            width: 20px;
+            height: 30px;
+            background: #333;
+            border: 2px solid #111;
+            border-radius: 10px;
+        }
+
+        #pot::before {
+            left: -15px;
+        }
+
+        #pot::after {
+            right: -15px;
+        }
+
+        .ingredient {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            font-size: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fall linear;
+        }
+
+        @keyframes fall {
+            to {
+                top: 100%;
+            }
+        }
+
+        .golden {
+            animation: shine 0.5s infinite alternate;
+            filter: drop-shadow(0 0 10px gold);
+        }
+
+        @keyframes shine {
+            to {
+                transform: scale(1.2) rotate(10deg);
+            }
+        }
+
+        #startScreen,
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 200;
+        }
+
+        #startScreen h1,
+        #gameOverScreen h1 {
+            font-size: 50px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+        }
+
+        #startScreen p,
+        #gameOverScreen p {
+            font-size: 20px;
+            margin: 10px;
+            text-align: center;
+        }
+
+        button {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 24px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: scale(1.1);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .combo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px;
+            font-weight: bold;
+            color: #ff6b6b;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            animation: comboAnim 1s forwards;
+            pointer-events: none;
+            z-index: 150;
+        }
+
+        @keyframes comboAnim {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.3);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1) translateY(-100px);
+            }
+        }
+
+        #instructions {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        #instructions p {
+            margin: 8px 0;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- 시작 화면 -->
+        <div id="startScreen">
+            <h1>🍲 김치찌개 게임</h1>
+            <p>냄비를 움직여서 재료를 받아보세요!</p>
+            <div id="instructions">
+                <p>⬅️ ➡️ 화살표 키로 냄비 이동</p>
+                <p>✅ 좋은 재료: 🥬김치 🧈두부 🍜라면 🥓햄 🍢어묵 🍥떡사리</p>
+                <p>⭐ 황금김치: 시간이 느려져요!</p>
+                <p>❌ 나쁜 재료: 🍫초콜릿 🍭사탕 🍕피자</p>
+                <p>🔥 콤보: 연속으로 받으면 보너스!</p>
+            </div>
+            <button onclick="startGame()">게임 시작! 🎮</button>
+        </div>
+
+        <!-- 게임오버 화면 -->
+        <div id="gameOverScreen" style="display: none;">
+            <h1>게임 종료! 🎮</h1>
+            <p id="finalScore"></p>
+            <p id="finalLevel"></p>
+            <button onclick="restartGame()">다시 하기! 🔄</button>
+        </div>
+
+        <!-- 점수판 -->
+        <div id="scoreBoard">점수: <span id="score">0</span></div>
+        <div id="levelBoard">레벨: <span id="level">1</span></div>
+        <div id="livesBoard">❤️ <span id="lives">3</span></div>
+
+        <!-- 냄비 -->
+        <div id="pot"></div>
+    </div>
+
+    <script>
+        // ========== 게임 변수 ==========
+        let score = 0;
+        let level = 1;
+        let lives = 3; // 목숨 추가!
+        let gameRunning = false;
+        let potPosition = 340; // 냄비 초기 위치 (중앙)
+        let ingredients = []; // 떨어지는 재료들
+        let ingredientSpeed = 2; // 재료 떨어지는 속도
+        let spawnRate = 1500; // 재료 생성 간격 (밀리초)
+        let combo = 0; // 콤보 카운트
+        let lastCatchTime = 0; // 마지막으로 재료 받은 시간
+        let slowMotion = false; // 황금김치 효과
+
+        // 배경음악 (Web Audio API 사용)
+        let audioContext;
+        let bgmGainNode;
+        let isMusicPlaying = false;
+
+        // 좋은 재료들
+        const goodIngredients = ['🥬', '🧈', '🍜', '🥓', '🍢', '🍥'];
+        
+        // 나쁜 재료들
+        const badIngredients = ['🍫', '🍭', '🍕'];
+
+        // HTML 요소들
+        const pot = document.getElementById('pot');
+        const gameContainer = document.getElementById('gameContainer');
+        const scoreDisplay = document.getElementById('score');
+        const levelDisplay = document.getElementById('level');
+        const livesDisplay = document.getElementById('lives');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+
+        // ========== 게임 시작 ==========
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameRunning = true;
+            score = 0;
+            level = 1;
+            lives = 3; // 목숨 초기화
+            combo = 0;
+            ingredientSpeed = 2;
+            spawnRate = 1500;
+            potPosition = 340;
+            ingredients = [];
+            
+            // 배경음악 시작
+            playBackgroundMusic();
+            
+            updateDisplay();
+            spawnIngredient();
+            gameLoop();
+        }
+
+        // ========== 게임 재시작 ==========
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            // 모든 재료 제거
+            document.querySelectorAll('.ingredient').forEach(ing => ing.remove());
+            startGame();
+        }
+
+        // ========== 키보드 입력 처리 ==========
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+
+            if (e.key === 'ArrowLeft') {
+                potPosition = Math.max(0, potPosition - 25); // 왼쪽으로 이동 (최소 0)
+            } else if (e.key === 'ArrowRight') {
+                potPosition = Math.min(680, potPosition + 25); // 오른쪽으로 이동 (최대 680)
+            }
+            
+            pot.style.left = potPosition + 'px';
+        });
+
+        // ========== 재료 생성 ==========
+        function spawnIngredient() {
+            if (!gameRunning) return;
+
+            const ingredient = document.createElement('div');
+            ingredient.className = 'ingredient';
+            
+            // 10% 확률로 황금김치
+            const isGolden = Math.random() < 0.1;
+            
+            // 20% 확률로 나쁜 재료
+            const isBad = Math.random() < 0.2;
+            
+            let emoji;
+            let type;
+            
+            if (isGolden) {
+                emoji = '🥬✨'; // 황금김치
+                type = 'golden';
+                ingredient.classList.add('golden');
+            } else if (isBad) {
+                emoji = badIngredients[Math.floor(Math.random() * badIngredients.length)];
+                type = 'bad';
+            } else {
+                emoji = goodIngredients[Math.floor(Math.random() * goodIngredients.length)];
+                type = 'good';
+            }
+            
+            ingredient.textContent = emoji;
+            ingredient.style.left = Math.random() * 740 + 'px'; // 랜덤 위치
+            ingredient.style.top = '-60px';
+            ingredient.dataset.type = type;
+            
+            gameContainer.appendChild(ingredient);
+            ingredients.push(ingredient);
+
+            // 다음 재료 생성 스케줄
+            setTimeout(spawnIngredient, spawnRate / (slowMotion ? 2 : 1));
+        }
+
+        // ========== 게임 루프 ==========
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            // 모든 재료 이동
+            ingredients.forEach((ingredient, index) => {
+                const currentTop = parseFloat(ingredient.style.top);
+                const speed = slowMotion ? ingredientSpeed / 2 : ingredientSpeed;
+                ingredient.style.top = (currentTop + speed) + 'px';
+
+                // 충돌 감지 (냄비와 재료)
+                const ingredientRect = ingredient.getBoundingClientRect();
+                const potRect = pot.getBoundingClientRect();
+
+                if (
+                    ingredientRect.bottom >= potRect.top &&
+                    ingredientRect.top <= potRect.bottom &&
+                    ingredientRect.right >= potRect.left &&
+                    ingredientRect.left <= potRect.right
+                ) {
+                    // 충돌 발생!
+                    handleCatch(ingredient);
+                    ingredient.remove();
+                    ingredients.splice(index, 1);
+                }
+
+                // 화면 밖으로 나가면 제거
+                if (currentTop > 600) {
+                    ingredient.remove();
+                    ingredients.splice(index, 1);
+                    // 좋은 재료 놓치면 목숨 감소!
+                    if (ingredient.dataset.type === 'good' || ingredient.dataset.type === 'golden') {
+                        lives--;
+                        playSound('miss');
+                        updateDisplay();
+                        
+                        if (lives <= 0) {
+                            gameOver();
+                        }
+                        combo = 0;
+                    }
+                }
+            });
+
+            // 콤보 타임아웃 체크 (2초)
+            if (Date.now() - lastCatchTime > 2000) {
+                combo = 0;
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ========== 재료 받았을 때 처리 ==========
+        function handleCatch(ingredient) {
+            const type = ingredient.dataset.type;
+            const now = Date.now();
+
+            if (type === 'good') {
+                // 좋은 재료 +10점
+                score += 10;
+                playSound('catch');
+                
+                // 콤보 체크 (2초 안에 받으면 콤보)
+                if (now - lastCatchTime < 2000) {
+                    combo++;
+                    if (combo >= 3) {
+                        const comboBonus = combo * 5;
+                        score += comboBonus;
+                        showCombo(combo);
+                        playSound('combo');
+                    }
+                } else {
+                    combo = 1;
+                }
+                lastCatchTime = now;
+                
+            } else if (type === 'golden') {
+                // 황금김치 +50점 & 슬로우 모션
+                score += 50;
+                combo++;
+                lastCatchTime = now;
+                activateSlowMotion();
+                showCombo('황금김치! 🌟');
+                playSound('golden');
+                
+            } else if (type === 'bad') {
+                // 나쁜 재료 -20점 & 목숨 -1
+                score = Math.max(0, score - 20);
+                lives--;
+                combo = 0; // 콤보 초기화
+                showCombo('이런! 😱');
+                playSound('bad');
+                
+                if (lives <= 0) {
+                    gameOver();
+                }
+            }
+
+            updateDisplay();
+            checkLevelUp();
+        }
+
+        // ========== 황금김치 효과 (3초간 슬로우 모션) ==========
+        function activateSlowMotion() {
+            slowMotion = true;
+            gameContainer.style.filter = 'hue-rotate(30deg)';
+            
+            setTimeout(() => {
+                slowMotion = false;
+                gameContainer.style.filter = 'none';
+            }, 3000);
+        }
+
+        // ========== 콤보/메시지 표시 ==========
+        function showCombo(message) {
+            const comboDiv = document.createElement('div');
+            comboDiv.className = 'combo';
+            comboDiv.textContent = typeof message === 'number' ? 
+                `${message} 콤보! 🔥` : message;
+            gameContainer.appendChild(comboDiv);
+            
+            setTimeout(() => comboDiv.remove(), 1000);
+        }
+
+        // ========== 레벨업 체크 ==========
+        function checkLevelUp() {
+            const newLevel = Math.floor(score / 100) + 1;
+            
+            if (newLevel > level) {
+                level = newLevel;
+                ingredientSpeed += 0.5; // 속도 증가
+                spawnRate = Math.max(500, spawnRate - 100); // 생성 간격 감소 (최소 0.5초)
+                showCombo(`레벨 ${level}! 💪`);
+            }
+        }
+
+        // ========== 화면 업데이트 ==========
+        function updateDisplay() {
+            scoreDisplay.textContent = score;
+            levelDisplay.textContent = level;
+            livesDisplay.textContent = lives;
+        }
+
+        // ========== 게임오버 ==========
+        function gameOver() {
+            gameRunning = false;
+            stopBackgroundMusic();
+            playSound('gameover');
+            document.getElementById('finalScore').textContent = `최종 점수: ${score}점`;
+            document.getElementById('finalLevel').textContent = `도달 레벨: ${level}`;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        // ========== 배경음악 재생 (Web Audio API) ==========
+        function playBackgroundMusic() {
+            if (isMusicPlaying) return;
+            
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                bgmGainNode = audioContext.createGain();
+                bgmGainNode.gain.value = 0.3; // 볼륨 30%
+                bgmGainNode.connect(audioContext.destination);
+                
+                isMusicPlaying = true;
+                playMelody();
+            } catch (e) {
+                console.log('오디오 재생 불가:', e);
+            }
+        }
+
+        // ========== 간단한 멜로디 재생 ==========
+        function playMelody() {
+            if (!gameRunning || !audioContext) return;
+            
+            // 경쾌한 게임 음악 느낌의 음계
+            const notes = [
+                {freq: 523.25, duration: 0.2}, // C
+                {freq: 587.33, duration: 0.2}, // D
+                {freq: 659.25, duration: 0.2}, // E
+                {freq: 783.99, duration: 0.2}, // G
+                {freq: 659.25, duration: 0.2}, // E
+                {freq: 587.33, duration: 0.4}, // D
+            ];
+            
+            let time = audioContext.currentTime;
+            
+            notes.forEach(note => {
+                const oscillator = audioContext.createOscillator();
+                const noteGain = audioContext.createGain();
+                
+                oscillator.type = 'square';
+                oscillator.frequency.value = note.freq;
+                
+                noteGain.gain.setValueAtTime(0.1, time);
+                noteGain.gain.exponentialRampToValueAtTime(0.01, time + note.duration);
+                
+                oscillator.connect(noteGain);
+                noteGain.connect(bgmGainNode);
+                
+                oscillator.start(time);
+                oscillator.stop(time + note.duration);
+                
+                time += note.duration;
+            });
+            
+            // 반복 재생
+            if (gameRunning) {
+                setTimeout(playMelody, 1500);
+            }
+        }
+
+        // ========== 배경음악 정지 ==========
+        function stopBackgroundMusic() {
+            isMusicPlaying = false;
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+        }
+
+        // ========== 효과음 재생 ==========
+        function playSound(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                
+                gainNode.gain.value = 0.3;
+                
+                switch(type) {
+                    case 'catch': // 재료 받음
+                        oscillator.frequency.value = 800;
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.1);
+                        break;
+                    case 'golden': // 황금김치
+                        oscillator.frequency.value = 1200;
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.3);
+                        break;
+                    case 'bad': // 나쁜 재료
+                        oscillator.frequency.value = 200;
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.2);
+                        break;
+                    case 'combo': // 콤보
+                        oscillator.frequency.value = 1000;
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.15);
+                        break;
+                    case 'miss': // 놓침
+                        oscillator.frequency.value = 150;
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.3);
+                        break;
+                    case 'gameover': // 게임오버
+                        oscillator.frequency.value = 100;
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                        oscillator.start(ctx.currentTime);
+                        oscillator.stop(ctx.currentTime + 0.5);
+                        break;
+                }
+            } catch (e) {
+                console.log('효과음 재생 불가:', e);
+            }
+        }
+
+    </script>
+</body>
+</html>
